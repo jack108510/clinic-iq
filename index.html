@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clinic IQ — Rosslyn Vet Inventory Intelligence</title>
+<style>
+:root {
+  --bg: #0a0e1a;
+  --card: #131826;
+  --border: #1e2535;
+  --accent: #00d4aa;
+  --accent-dim: #007a63;
+  --danger: #ff4757;
+  --warning: #ffa502;
+  --success: #2ed573;
+  --text: #e8ecf1;
+  --text-dim: #6b7280;
+  --text-bright: #ffffff;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 30px;
+}
+.logo { display: flex; align-items: center; gap: 12px; }
+.logo-icon {
+  width: 40px; height: 40px;
+  background: linear-gradient(135deg, var(--accent), #00a8ff);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; font-weight: 800; color: #000;
+}
+.logo h1 { font-size: 20px; color: var(--text-bright); }
+.logo .sub { font-size: 12px; color: var(--text-dim); }
+
+.score-ring {
+  display: flex; align-items: center; gap: 15px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 24px;
+}
+.score-number {
+  font-size: 36px; font-weight: 800;
+  background: linear-gradient(135deg, var(--accent), #00a8ff);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.score-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+
+.grid { display: grid; gap: 20px; }
+.stats-row { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 20px; }
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+}
+.stat-card .label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.stat-card .value { font-size: 28px; font-weight: 700; color: var(--text-bright); }
+.stat-card .sub { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+.stat-card.danger .value { color: var(--danger); }
+.stat-card.warning .value { color: var(--warning); }
+.stat-card.success .value { color: var(--success); }
+.stat-card.accent .value { color: var(--accent); }
+
+.section {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+.section-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.section-header h2 { font-size: 16px; color: var(--text-bright); }
+.section-header .badge {
+  font-size: 11px; padding: 3px 10px; border-radius: 20px;
+  background: var(--accent-dim); color: var(--accent);
+}
+
+.tabs {
+  display: flex; gap: 2px; padding: 0 20px; border-bottom: 1px solid var(--border);
+}
+.tab {
+  padding: 10px 16px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-dim);
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+}
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+.controls {
+  display: flex; gap: 10px; padding: 12px 20px;
+  align-items: center; flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+}
+.search-box {
+  flex: 1; min-width: 200px;
+  padding: 8px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 13px;
+}
+.search-box:focus { outline: none; border-color: var(--accent); }
+select.filter {
+  padding: 8px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th {
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+th:hover { color: var(--text); }
+th.sorted { color: var(--accent); }
+td {
+  padding: 10px 12px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+}
+tr:hover { background: rgba(0,212,170,0.05); }
+
+.badge-status {
+  font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 600;
+}
+.badge-active { background: rgba(46,213,115,0.15); color: var(--success); }
+.badge-dead_stock { background: rgba(255,71,87,0.15); color: var(--danger); }
+.badge-overstock { background: rgba(255,165,2,0.15); color: var(--warning); }
+.badge-understocked { background: rgba(0,168,255,0.15); color: #00a8ff; }
+
+.bar-container {
+  width: 60px; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden;
+  display: inline-block;
+}
+.bar-fill { height: 100%; border-radius: 3px; }
+.bar-active { background: var(--success); }
+.bar-dead_stock { background: var(--danger); }
+.bar-overstock { background: var(--warning); }
+.bar-understocked { background: #00a8ff; }
+
+.section-content { display: none; }
+.section-content.active { display: block; }
+
+.dead-stock-insight {
+  padding: 20px;
+  background: linear-gradient(135deg, rgba(255,71,87,0.1), rgba(255,165,2,0.05));
+  border-radius: 12px;
+  margin-bottom: 20px;
+  border: 1px solid rgba(255,71,87,0.2);
+}
+.dead-stock-insight h3 { color: var(--danger); margin-bottom: 8px; }
+.dead-stock-insight .big-number { font-size: 32px; font-weight: 800; color: var(--text-bright); }
+
+.score-breakdown {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 20px;
+}
+.score-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+}
+.score-item .name { color: var(--text-dim); font-size: 13px; }
+.score-item .score { font-weight: 700; font-size: 16px; }
+.score-bar {
+  width: 100%; height: 4px; background: var(--border); border-radius: 2px; margin-top: 4px;
+}
+.score-bar-fill { height: 100%; border-radius: 2px; }
+
+.footer {
+  text-align: center;
+  padding: 30px 0;
+  color: var(--text-dim);
+  font-size: 12px;
+  border-top: 1px solid var(--border);
+  margin-top: 30px;
+}
+
+@media (max-width: 768px) {
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+  table { font-size: 12px; }
+  th, td { padding: 6px 8px; }
+  .hide-mobile { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">IQ</div>
+      <div>
+        <h1>Clinic IQ</h1>
+        <div class="sub" id="clinicName">Loading...</div>
+      </div>
+    </div>
+    <div class="score-ring">
+      <div>
+        <div class="score-number" id="clinicScore">—</div>
+      </div>
+      <div>
+        <div class="score-label">Clinic Score</div>
+        <div class="score-label" style="color:var(--text-dim);font-size:10px" id="scoreGrade">—</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="grid stats-row" id="statsRow"></div>
+
+  <div class="section">
+    <div class="section-header">
+      <h2>Inventory Intelligence</h2>
+      <span class="badge" id="itemCount">— items tracked</span>
+    </div>
+    <div class="controls">
+      <input type="text" class="search-box" id="search" placeholder="Search items...">
+      <select class="filter" id="filterStatus">
+        <option value="">All Status</option>
+        <option value="active">✅ Active</option>
+        <option value="dead_stock">💀 Dead Stock</option>
+        <option value="overstock">⚠️ Overstock</option>
+        <option value="understocked">📊 Understocked</option>
+      </select>
+      <select class="filter" id="filterCategory">
+        <option value="">All Categories</option>
+      </select>
+    </div>
+    <div style="overflow-x:auto">
+      <table id="inventoryTable">
+        <thead>
+          <tr>
+            <th onclick="sortTable('name')">Item Name</th>
+            <th onclick="sortTable('category')" class="hide-mobile">Category</th>
+            <th onclick="sortTable('po_total_cost')" style="text-align:right">PO Spend</th>
+            <th onclick="sortTable('po_total_qty')" style="text-align:right" class="hide-mobile">Purchased</th>
+            <th onclick="sortTable('txn_total_qty')" style="text-align:right" class="hide-mobile">Billed</th>
+            <th onclick="sortTable('est_stock')" style="text-align:right">Est. Stock</th>
+            <th onclick="sortTable('status')">Status</th>
+            <th onclick="sortTable('po_latest')" class="hide-mobile">Last PO</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <h2>Dead Stock Analysis</h2>
+    </div>
+    <div class="dead-stock-insight" id="deadStockInsight"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <h2>Score Breakdown</h2>
+    </div>
+    <div class="score-breakdown" id="scoreBreakdown"></div>
+  </div>
+
+  <div class="footer">
+    Clinic IQ — Inventory Intelligence Dashboard<br>
+    Data from AVImark ETL · Rosslyn Vet · Generated <span id="genDate">—</span><br>
+    <span style="opacity:0.5">Tracking 310 verified inventory items from a catalog of 2,164</span>
+  </div>
+</div>
+
+<script>
+let DATA = null;
+let currentSort = { col: 'po_total_cost', dir: -1 };
+
+async function loadData() {
+  const res = await fetch('data.json');
+  DATA = await res.json();
+  render();
+}
+
+function fmt(n) {
+  if (n === null || n === undefined) return '—';
+  if (typeof n !== 'number') return n;
+  if (Math.abs(n) >= 1000) return '$' + (n/1000).toFixed(1) + 'K';
+  return '$' + n.toFixed(0);
+}
+function fmtNum(n) {
+  if (n === null || n === undefined) return '—';
+  return Math.round(n).toLocaleString();
+}
+function fmtDate(d) {
+  if (!d) return '—';
+  return d;
+}
+
+function calcScore(summary) {
+  const totalValue = summary.total_po_value || 0;
+  const deadValue = summary.statuses?.dead_stock?.value || 0;
+  const deadCount = summary.statuses?.dead_stock?.count || 0;
+  const activeValue = summary.statuses?.active?.value || 0;
+  const overstockValue = summary.statuses?.overstock?.value || 0;
+  const totalItems = summary.total_items || 1;
+
+  // Inventory efficiency (30 pts) - how much spend is active vs dead
+  const deadRatio = totalValue > 0 ? deadValue / totalValue : 1;
+  const invScore = Math.round((1 - deadRatio) * 30);
+
+  // Stock health (25 pts) - ratio of active items
+  const activeRatio = (summary.statuses?.active?.count || 0) / totalItems;
+  const stockScore = Math.round(activeRatio * 25);
+
+  // Dead stock penalty (20 pts)
+  const deadItemRatio = deadCount / totalItems;
+  const deadScore = Math.round((1 - deadItemRatio) * 20);
+
+  // Overstock management (15 pts)
+  const overstockRatio = totalValue > 0 ? 1 - (overstockValue / totalValue) : 1;
+  const overScore = Math.round(overstockRatio * 15);
+
+  // Category coverage (10 pts) - are all categories represented
+  const cats = Object.keys(summary.categories || {});
+  const catScore = Math.round(Math.min(cats.length / 6, 1) * 10);
+
+  const total = invScore + stockScore + deadScore + overScore + catScore;
+
+  return {
+    total: Math.max(0, Math.min(100, total)),
+    breakdown: [
+      { name: 'Inventory Efficiency', score: invScore, max: 30 },
+      { name: 'Stock Health', score: stockScore, max: 25 },
+      { name: 'Dead Stock Control', score: deadScore, max: 20 },
+      { name: 'Overstock Management', score: overScore, max: 15 },
+      { name: 'Category Coverage', score: catScore, max: 10 },
+    ]
+  };
+}
+
+function gradeFor(score) {
+  if (score >= 90) return 'A';
+  if (score >= 80) return 'B';
+  if (score >= 70) return 'C';
+  if (score >= 60) return 'D';
+  return 'F';
+}
+
+function render() {
+  const s = DATA.summary;
+  const items = DATA.items;
+
+  // Clinic name
+  document.getElementById('clinicName').textContent = s.clinic + ' · Inventory Intelligence';
+  document.getElementById('genDate').textContent = s.generated;
+  document.getElementById('itemCount').textContent = s.total_items + ' items tracked';
+
+  // Score
+  const score = calcScore(s);
+  document.getElementById('clinicScore').textContent = score.total;
+  document.getElementById('scoreGrade').textContent = 'Grade: ' + gradeFor(score.total);
+
+  // Stats
+  const deadVal = s.statuses?.dead_stock?.value || 0;
+  const deadCnt = s.statuses?.dead_stock?.count || 0;
+  const activeVal = s.statuses?.active?.value || 0;
+  const overVal = s.statuses?.overstock?.value || 0;
+  const overCnt = s.statuses?.overstock?.count || 0;
+
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-card accent">
+      <div class="label">Total Spend Tracked</div>
+      <div class="value">${fmt(s.total_po_value)}</div>
+      <div class="sub">${s.total_items} verified items</div>
+    </div>
+    <div class="stat-card danger">
+      <div class="label">Dead Stock Value</div>
+      <div class="value">${fmt(deadVal)}</div>
+      <div class="sub">${deadCnt} items not moving</div>
+    </div>
+    <div class="stat-card success">
+      <div class="label">Active Inventory</div>
+      <div class="value">${fmt(activeVal)}</div>
+      <div class="sub">Currently in rotation</div>
+    </div>
+    <div class="stat-card warning">
+      <div class="label">Overstock Value</div>
+      <div class="value">${fmt(overVal)}</div>
+      <div class="sub">${overCnt} items overstocked</div>
+    </div>
+  `;
+
+  // Dead stock insight
+  document.getElementById('deadStockInsight').innerHTML = `
+    <h3>💀 ${deadCnt} Dead Stock Items Found</h3>
+    <p style="margin:10px 0"><span class="big-number">${fmt(deadVal)}</span> <span style="color:var(--text-dim)">tied up in non-moving inventory</span></p>
+    <p style="color:var(--text-dim);font-size:13px">
+      That's <strong style="color:var(--danger)">${(deadVal/s.total_po_value*100).toFixed(1)}%</strong> of total tracked spend.
+      Top opportunities: review prescription diets and pharmaceuticals that haven't been billed in 2+ years.
+      ${deadVal > 50000 ? '⚠️ <strong>Significant capital lockup — recommend clearance review.</strong>' : ''}
+    </p>
+  `;
+
+  // Score breakdown
+  document.getElementById('scoreBreakdown').innerHTML = score.breakdown.map(b => {
+    const pct = (b.score / b.max) * 100;
+    const color = pct >= 70 ? 'var(--success)' : pct >= 40 ? 'var(--warning)' : 'var(--danger)';
+    return `
+      <div>
+        <div class="score-item">
+          <span class="name">${b.name}</span>
+          <span class="score" style="color:${color}">${b.score}/${b.max}</span>
+        </div>
+        <div class="score-bar"><div class="score-bar-fill" style="width:${pct}%;background:${color}"></div></div>
+      </div>
+    `;
+  }).join('');
+
+  // Categories filter
+  const cats = [...new Set(items.map(i => i.category))].sort();
+  const catSelect = document.getElementById('filterCategory');
+  if (catSelect.children.length <= 1) {
+    cats.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c; opt.textContent = c;
+      catSelect.appendChild(opt);
+    });
+  }
+
+  renderTable();
+}
+
+function renderTable() {
+  const search = document.getElementById('search').value.toLowerCase();
+  const statusFilter = document.getElementById('filterStatus').value;
+  const catFilter = document.getElementById('filterCategory').value;
+
+  let items = DATA.items.filter(i => {
+    if (search && !i.name.toLowerCase().includes(search) && !i.code.toLowerCase().includes(search)) return false;
+    if (statusFilter && i.status !== statusFilter) return false;
+    if (catFilter && i.category !== catFilter) return false;
+    return true;
+  });
+
+  // Sort
+  items.sort((a, b) => {
+    let av = a[currentSort.col];
+    let bv = b[currentSort.col];
+    if (typeof av === 'string') {
+      if (currentSort.dir === 1) return av.localeCompare(bv);
+      return bv.localeCompare(av);
+    }
+    return (av || 0) - (bv || 0) > 0 ? currentSort.dir : -currentSort.dir;
+  });
+
+  // Update sort indicators
+  document.querySelectorAll('th').forEach(th => {
+    th.classList.remove('sorted');
+    const col = th.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];
+    if (col === currentSort.col) th.classList.add('sorted');
+  });
+
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = items.slice(0, 500).map(i => {
+    const stockBar = Math.min(Math.abs(i.est_stock / (i.po_total_qty || 1)) * 100, 100);
+    return `<tr>
+      <td>
+        <div style="font-weight:500;color:var(--text-bright)">${i.name.substring(0,50)}</div>
+        <div style="font-size:11px;color:var(--text-dim)">${i.code} · ${i.status_reason || ''}</div>
+      </td>
+      <td class="hide-mobile">${i.category}</td>
+      <td style="text-align:right;font-weight:600">${fmt(i.po_total_cost)}</td>
+      <td style="text-align:right" class="hide-mobile">${fmtNum(i.po_total_qty)}</td>
+      <td style="text-align:right" class="hide-mobile">${i.txn_total_qty > 0 ? fmtNum(i.txn_total_qty) : '—'}</td>
+      <td style="text-align:right">
+        <div>${i.est_stock > 0 ? fmtNum(i.est_stock) : i.est_stock < 0 ? '<span style="color:var(--danger)">'+fmtNum(i.est_stock)+'</span>' : '0'}</div>
+        <div class="bar-container"><div class="bar-fill bar-${i.status}" style="width:${stockBar}%"></div></div>
+      </td>
+      <td><span class="badge-status badge-${i.status}">${i.status.replace('_',' ').toUpperCase()}</span></td>
+      <td class="hide-mobile" style="font-size:12px;color:var(--text-dim)">${fmtDate(i.po_latest)}</td>
+    </tr>`;
+  }).join('');
+
+  if (items.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-dim)">No items match your filters</td></tr>';
+  }
+}
+
+function sortTable(col) {
+  if (currentSort.col === col) {
+    currentSort.dir = -currentSort.dir;
+  } else {
+    currentSort.col = col;
+    currentSort.dir = -1;
+  }
+  renderTable();
+}
+
+document.getElementById('search').addEventListener('input', renderTable);
+document.getElementById('filterStatus').addEventListener('change', renderTable);
+document.getElementById('filterCategory').addEventListener('change', renderTable);
+
+loadData();
+</script>
+</body>
+</html>
